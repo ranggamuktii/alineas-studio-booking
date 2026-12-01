@@ -1,9 +1,21 @@
-<x-app-layout>
+<x-frontend-layout>
     @if (session('error'))
         <div
             class="mb-6 bg-red-50 border-l-4 border-red-500 text-red-700 p-4 rounded shadow-sm relative max-w-6xl mx-auto mt-4">
             <strong class="font-bold">Terjadi Kesalahan!</strong>
             <span class="block sm:inline">{{ session('error') }}</span>
+        </div>
+    @endif
+
+    @if ($errors->any())
+        <div
+            class="mb-6 bg-red-50 border-l-4 border-red-500 text-red-700 p-4 rounded shadow-sm relative max-w-6xl mx-auto mt-4">
+            <strong class="font-bold">Mohon periksa input Anda:</strong>
+            <ul class="list-disc list-inside text-sm mt-1">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
         </div>
     @endif
 
@@ -271,7 +283,40 @@
                                             <input type="hidden" name="time" x-model="selectedTime">
                                             <input type="hidden" name="session_id" :value="browserSessionId">
                                             <input type="hidden" name="total_pax" x-model="totalPax">
+                                            {{-- Honeypot anti-bot --}}
+                                            <div class="hidden" aria-hidden="true">
+                                                <input type="text" name="website" tabindex="-1" autocomplete="off">
+                                            </div>
 
+                                            {{-- Data Pemesan Cepat (Tanpa Login) --}}
+                                            <div x-show="selectedTime" x-transition class="mb-6 bg-gray-50 p-4 sm:p-5 rounded-2xl border border-gray-200 space-y-4">
+                                                <div class="flex items-center justify-between">
+                                                    <h3 class="text-sm font-bold text-gray-900 uppercase tracking-wider">Data Pemesan</h3>
+                                                    <span class="text-[11px] font-medium text-green-700 bg-green-50 border border-green-200 px-2.5 py-0.5 rounded-full">Tanpa Login</span>
+                                                </div>
+
+                                                <div>
+                                                    <label class="block text-xs font-semibold text-gray-700 mb-1">Nama Lengkap <span class="text-red-500">*</span></label>
+                                                    <input type="text" name="customer_name" x-model="customerName" required
+                                                        placeholder="Contoh: Budi Santoso"
+                                                        class="w-full rounded-xl border-gray-300 text-sm focus:border-red-500 focus:ring-red-500">
+                                                </div>
+
+                                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                                    <div>
+                                                        <label class="block text-xs font-semibold text-gray-700 mb-1">No. WhatsApp <span class="text-red-500">*</span></label>
+                                                        <input type="tel" name="customer_phone" x-model="customerPhone" required
+                                                            placeholder="081234567890"
+                                                            class="w-full rounded-xl border-gray-300 text-sm focus:border-red-500 focus:ring-red-500">
+                                                    </div>
+                                                    <div>
+                                                        <label class="block text-xs font-semibold text-gray-700 mb-1">Email (untuk Invoice) <span class="text-red-500">*</span></label>
+                                                        <input type="email" name="customer_email" x-model="customerEmail" required
+                                                            placeholder="nama@email.com"
+                                                            class="w-full rounded-xl border-gray-300 text-sm focus:border-red-500 focus:ring-red-500">
+                                                    </div>
+                                                </div>
+                                            </div>
 
                                             <button type="submit" :disabled="!selectedTime"
                                                 :class="!selectedTime ?
@@ -308,6 +353,16 @@
                                                         <div
                                                             class="mt-4 text-sm text-gray-600 text-left bg-gray-50 p-4 rounded-xl border border-gray-100">
                                                             <div class="flex justify-between mb-2">
+                                                                <span>Nama:</span><span
+                                                                    class="font-bold text-gray-900"
+                                                                    x-text="customerName"></span>
+                                                            </div>
+                                                            <div class="flex justify-between mb-2">
+                                                                <span>WhatsApp:</span><span
+                                                                    class="font-bold text-gray-900"
+                                                                    x-text="customerPhone"></span>
+                                                            </div>
+                                                            <div class="flex justify-between mb-2">
                                                                 <span>Tanggal:</span><span
                                                                     class="font-bold text-gray-900"
                                                                     x-text="formattedDate"></span>
@@ -328,15 +383,15 @@
                                                                     class="font-medium text-gray-900">DP (Uang
                                                                     Muka):</span><span
                                                                     class="font-bold text-red-600">Rp
-                                                                    50.000</span></div>
+                                                                    {{ number_format(min(50000, $package->price), 0, ',', '.') }}</span></div>
                                                         </div>
                                                     </div>
                                                     <div class="bg-gray-50 px-6 py-4 flex flex-col sm:flex-row gap-3">
-                                                        <button @click="isBookingModalOpen = false" type="button"
+                                                        <button @click="isBookingModalOpen = false" type="button" :disabled="isSubmitting"
                                                             class="w-full justify-center rounded-lg border border-gray-300 px-4 py-2 bg-white text-gray-700 font-medium hover:bg-gray-50">Batal</button>
-                                                        <button @click="confirmBooking()" type="button"
-                                                            class="w-full justify-center rounded-lg border border-transparent px-4 py-2 bg-red-600 text-white font-medium hover:bg-red-700">Ya,
-                                                            Lanjut</button>
+                                                        <button @click="confirmBooking()" type="button" :disabled="isSubmitting"
+                                                            class="w-full justify-center rounded-lg border border-transparent px-4 py-2 bg-red-600 text-white font-medium hover:bg-red-700 disabled:opacity-50"
+                                                            x-text="isSubmitting ? 'Memproses...' : 'Ya, Lanjut'"></button>
                                                     </div>
                                                 </div>
                                             </div>
@@ -413,6 +468,16 @@
                 })(),
                 currentUserId: {{ Auth::id() ?? 'null' }},
                 isBookingModalOpen: false,
+                isSubmitting: false,
+                customerName: (function() {
+                    try { return JSON.parse(localStorage.getItem('alineas_guest_info') || '{}').name || @json(old('customer_name', Auth::user()->name ?? '')); } catch(e) { return ''; }
+                })(),
+                customerPhone: (function() {
+                    try { return JSON.parse(localStorage.getItem('alineas_guest_info') || '{}').phone || @json(old('customer_phone', Auth::user()->phone ?? '')); } catch(e) { return ''; }
+                })(),
+                customerEmail: (function() {
+                    try { return JSON.parse(localStorage.getItem('alineas_guest_info') || '{}').email || @json(old('customer_email', Auth::user()->email ?? '')); } catch(e) { return ''; }
+                })(),
 
 
                 init() {
@@ -707,9 +772,27 @@
                 },
                 submitBooking(e) {
                     if (!this.selectedDateFull || !this.selectedTime) return;
+                    if (!this.customerName.trim() || !this.customerPhone.trim() || !this.customerEmail.trim()) {
+                        Swal.fire({
+                            icon: 'warning',
+                            title: 'Data Belum Lengkap',
+                            text: 'Mohon isi Nama, No. WhatsApp, dan Email terlebih dahulu.',
+                            confirmButtonColor: '#dc2626'
+                        });
+                        return;
+                    }
                     this.isBookingModalOpen = true;
                 },
                 confirmBooking() {
+                    if (this.isSubmitting) return;
+                    this.isSubmitting = true;
+                    try {
+                        localStorage.setItem('alineas_guest_info', JSON.stringify({
+                            name: this.customerName.trim(),
+                            phone: this.customerPhone.trim(),
+                            email: this.customerEmail.trim()
+                        }));
+                    } catch (e) {}
                     window.isSubmittingForm = true;
                     this.$refs.bookingForm.submit();
                 },
@@ -736,4 +819,4 @@
             }
         });
     </script>
-</x-app-layout>
+</x-frontend-layout>

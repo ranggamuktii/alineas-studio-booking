@@ -43,127 +43,20 @@
             </a>
         </div>
 
-        <div class="flex items-center">
-            @if (Route::has('login'))
-                @auth
-                    <div class="relative">
-                        <button @click="dropdownOpen = !dropdownOpen" @click.outside="dropdownOpen = false"
-                            class="inline-flex items-center px-1 py-1 border border-transparent text-sm leading-4 font-medium rounded-full text-gray-500 bg-white hover:text-gray-700 focus:outline-none transition ease-in-out duration-150 gap-2">
-
-                            <div
-                                class="w-8 h-8 md:w-9 md:h-9 rounded-full bg-red-100 flex items-center justify-center text-red-600 font-bold border border-red-200">
-                                {{ substr(Auth::user()->name, 0, 1) }}
-                            </div>
-                        </button>
-
-                        <div x-show="dropdownOpen" x-transition:enter="transition ease-out duration-200"
-                            x-transition:enter-start="transform opacity-0 scale-95"
-                            x-transition:enter-end="transform opacity-100 scale-100"
-                            x-transition:leave="transition ease-in duration-75"
-                            x-transition:leave-start="transform opacity-100 scale-100"
-                            x-transition:leave-end="transform opacity-0 scale-95"
-                            class="absolute right-0 z-50 mt-2 w-48 rounded-xl shadow-lg bg-white ring-1 ring-black ring-opacity-5 py-2 origin-top-right"
-                            style="display: none;">
-
-                            <a href="{{ route('profile.edit') }}"
-                                class="transition-all duration-200 text-gray-600 hover:bg-red-50 hover:text-red-600 group">
-                                <div class="px-4 py-2 border-b border-gray-100">
-                                    <span class="block text-sm font-bold">{{ Auth::user()->name }}</span>
-                                    <span class="block text-xs">{{ Auth::user()->email }}</span>
-                                </div>
-                            </a>
-
-                            <a href="{{ route('booking.history') }}"
-                                class="flex items-center px-4 py-3 text-sm text-gray-600 transition-all duration-200 hover:bg-red-50 hover:text-red-600 group">
-                                <svg class="w-5 h-5 text-gray-600 transition-colors group-hover:text-red-600" fill="none"
-                                    stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                        d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z">
-                                    </path>
-                                </svg>
-                                <span class="mx-3">Riwayat Transaksi</span>
-                            </a>
-
-                            <div x-data="{ openLogoutModal: false }">
-
-                                <a href="#" @click.prevent="openLogoutModal = true"
-                                    class="flex items-center px-4 py-3 text-sm text-gray-600 transition-all duration-200 hover:bg-red-50 hover:text-red-600 group">
-                                    <svg class="w-5 h-5 text-gray-600 transition-colors group-hover:text-red-600"
-                                        fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                            d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1">
-                                        </path>
-                                    </svg>
-                                    <span class="mx-3">Logout</span>
-                                </a>
-
-                                <form id="logout-form" method="POST" action="{{ route('logout') }}" class="hidden">
-                                    @csrf
-                                </form>
-
-                                <template x-teleport="body">
-                                    <div x-show="openLogoutModal"
-                                        class="fixed inset-0 z-[99] flex items-center justify-center min-h-screen px-4 py-6 sm:px-0"
-                                        style="display: none;">
-
-                                        <div x-show="openLogoutModal" x-transition:enter="ease-out duration-300"
-                                            x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
-                                            x-transition:leave="ease-in duration-200" x-transition:leave-start="opacity-100"
-                                            x-transition:leave-end="opacity-0"
-                                            class="fixed inset-0 transition-opacity bg-gray-900 bg-opacity-70 backdrop-blur-sm"
-                                            @click="openLogoutModal = false"></div>
-
-                                        <div x-show="openLogoutModal" x-transition:enter="ease-out duration-300"
-                                            x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
-                                            x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
-                                            x-transition:leave="ease-in duration-200"
-                                            x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
-                                            x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
-                                            class="relative w-full max-w-sm overflow-hidden transition-all transform bg-white rounded-2xl shadow-xl">
-
-                                            <div class="p-6 text-center">
-                                                <div
-                                                    class="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-red-100 mb-4">
-                                                    <svg class="h-6 w-6 text-red-600" fill="none" viewBox="0 0 24 24"
-                                                        stroke="currentColor">
-                                                        <path stroke-linecap="round" stroke-linejoin="round"
-                                                            stroke-width="2"
-                                                            d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                                                    </svg>
-                                                </div>
-
-                                                <h3 class="text-lg font-bold text-gray-900">Konfirmasi Logout</h3>
-                                                <p class="mt-2 text-sm text-gray-500">
-                                                    Apakah Anda yakin ingin keluar dari akun ini?
-                                                </p>
-                                            </div>
-
-                                            <div
-                                                class="bg-gray-50 px-6 py-4 flex flex-col-reverse sm:flex-row sm:justify-between gap-3">
-                                                <button @click="document.getElementById('logout-form').submit()"
-                                                    type="button"
-                                                    class="w-full inline-flex justify-center rounded-lg border border-transparent shadow-sm px-4 py-2 bg-red-600 text-base font-medium text-white hover:bg-red-700 focus:outline-none sm:text-sm transition">
-                                                    Ya, Keluar
-                                                </button>
-
-                                                <button @click="openLogoutModal = false" type="button"
-                                                    class="w-full inline-flex justify-center rounded-lg border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none sm:text-sm transition">
-                                                    Batal
-                                                </button>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </template>
-                            </div>
-                        </div>
-                    </div>
-                @else
-                    <a href="{{ route('login') }}"
-                        class="bg-gray-800 text-white px-5 py-2.5 rounded-full text-xs font-bold hover:bg-gray-900">
-                        Login
+        <div class="flex items-center gap-3">
+            @auth
+                @if (Auth::user()->role === 'admin')
+                    <a href="{{ route('admin.dashboard') }}"
+                        class="hidden sm:inline-flex items-center px-4 py-2 rounded-full text-xs font-bold bg-gray-100 text-gray-700 hover:bg-gray-200 transition">
+                        Dashboard Admin
                     </a>
-                @endauth
-            @endif
+                @endif
+            @endauth
+
+            <a href="{{ route('booking.lookup') }}"
+                class="bg-red-600 text-white px-4 sm:px-5 py-2.5 rounded-full text-xs font-bold hover:bg-red-700 transition">
+                Cek Booking
+            </a>
         </div>
     </div>
 
@@ -223,6 +116,16 @@
                     </path>
                 </svg>
                 Gallery
+            </a>
+
+            <a href="{{ route('booking.lookup') }}"
+                class="flex items-center px-4 py-3 text-sm font-semibold rounded-xl {{ request()->routeIs('booking.lookup') ? 'bg-red-600 text-white' : 'text-gray-600 hover:bg-red-50 hover:text-red-600' }}">
+                <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2">
+                    </path>
+                </svg>
+                Cek Booking
             </a>
         </nav>
     </div>

@@ -60,15 +60,31 @@ class BookingController extends Controller
 
     public function store(Request $request)
     {
+        // Honeypot anti-bot
+        if ($request->filled('website')) {
+            return back()->with('error', 'Permintaan tidak valid.');
+        }
+
         $request->validate([
             'package_id' => 'required|exists:packages,id',
-            'date' => 'required|date',
-            'time' => 'required',
-            'total_pax' => 'required|integer|min:1'
+            'date' => 'required|date|after_or_equal:today',
+            'time' => 'required|date_format:H:i',
+            'total_pax' => 'required|integer|min:1|max:50',
+            'customer_name' => 'required|string|min:2|max:100',
+            'customer_phone' => ['required', 'string', 'min:8', 'max:25', 'regex:/^[0-9+\-\s()]+$/'],
+            'customer_email' => 'required|email|max:150',
+        ], [
+            'customer_name.required' => 'Nama lengkap wajib diisi.',
+            'customer_phone.required' => 'Nomor WhatsApp wajib diisi.',
+            'customer_phone.regex' => 'Format nomor WhatsApp tidak valid.',
+            'customer_email.required' => 'Email wajib diisi untuk pengiriman invoice.',
+            'customer_email.email' => 'Format email tidak valid.',
         ]);
 
         $package = Package::findOrFail($request->package_id);
-        $user = Auth::user();
+        $customerName = trim($request->customer_name);
+        $customerPhone = preg_replace('/\s+/', '', trim($request->customer_phone));
+        $customerEmail = strtolower(trim($request->customer_email));
 
         // LOGIKA PERHITUNGAN HARGA DINAMIS
         $extraPax = max(0, $request->total_pax - $package->max_pax);
@@ -90,52 +106,51 @@ class BookingController extends Controller
         $startUtc = $startTime->copy()->setTimezone('UTC');
         $endUtc = $endTime->copy()->setTimezone('UTC');
 
-        // Cek Bentrok
-        $conflict = Booking::where(function($query) {
-                $query->where('status', 'paid')
-                      ->orWhere(function($q) {
-                          $q->where('status', 'unpaid')
-                            ->where('created_at', '>=', now()->subMinutes(15));
-                      });
-            })
-            ->where('start_time', '<', $endUtc)
-            ->where('end_time', '>', $startUtc)
-            ->exists();
+        // Atomic check & create untuk mencegah race-condition double booking
+        $booking = DB::transaction(function () use ($startUtc, $endUtc, $package, $request, $customerName, $customerEmail, $customerPhone, $totalPrice, $dpAmount, $remainingBalance) {
+            $conflict = Booking::where(function ($query) {
+                    $query->where('status', 'paid')
+                          ->orWhere(function ($q) {
+                              $q->where('status', 'unpaid')
+                                ->where('created_at', '>=', now()->subMinutes(15));
+                          });
+                })
+                ->where('start_time', '<', $endUtc)
+                ->where('end_time', '>', $startUtc)
+                ->lockForUpdate()
+                ->exists();
 
-        if ($conflict) {
+            if ($conflict) {
+                return null;
+            }
+
+            return Booking::create([
+                'booking_code' => 'ALN-' . strtoupper(Str::random(6)),
+                'access_token' => Str::random(40),
+                'user_id' => Auth::id(),
+                'customer_name' => $customerName,
+                'customer_email' => $customerEmail,
+                'customer_phone' => $customerPhone,
+                'package_id' => $package->id,
+                'total_pax' => $request->total_pax,
+                'start_time' => $startUtc,
+                'end_time' => $endUtc,
+                'total_price' => $totalPrice,
+                'dp_amount' => $dpAmount,
+                'remaining_balance' => $remainingBalance,
+                'status' => 'unpaid',
+            ]);
+        });
+
+        if (!$booking) {
             return back()->with('error', 'Maaf, slot waktu ini SUDAH TERISI. Silakan pilih jam lain.');
         }
-
-        $booking = Booking::create([
-            'booking_code' => 'ALN-' . strtoupper(Str::random(6)),
-            'user_id' => $user->id,
-            'package_id' => $package->id,
-            'total_pax' => $request->total_pax,
-            'start_time' => $startUtc,
-            'end_time' => $endUtc,
-            'total_price' => $totalPrice,
-            'dp_amount' => $dpAmount,
-            'remaining_balance' => $remainingBalance,
-            'status' => 'unpaid',
-        ]);
-
-        // NewBookingCreated::dispatch($booking);
-
-        // --- KODE KIRIM EMAIL ---
-        // try {
-        //     // Ganti alamat ini dengan email yang akan MENERIMA notifikasi (bisa sama dengan pengirim)
-        //     Mail::to('alineasstudio@gmail.com')->send(new AdminNewBookingMail($booking));
-        // } catch (\Exception $e) {
-        //     // Tangkap error jika email gagal agar tidak merusak proses checkout user
-        //     \Illuminate\Support\Facades\Log::error('Gagal kirim email notif: ' . $e->getMessage());
-        // }
-        // // --- AKHIR KODE EMAIL ---
 
         // Hapus Kuncian
         $slotsNeeded = max(1, ceil($package->duration_minutes / 30));
         $timesToDelete = [];
         $timeCursor = \Carbon\Carbon::parse($request->time);
-        
+
         for ($i = 0; $i < $slotsNeeded; $i++) {
             $timesToDelete[] = $timeCursor->copy()->addMinutes($i * 30)->format('H:i');
         }
@@ -150,30 +165,22 @@ class BookingController extends Controller
         Config::$isSanitized = true;
         Config::$is3ds = true;
 
-        // // --- UNTUK BYPASS SSL MIDTRANS DI LOKAL ---
-        // Config::$curlOptions = [
-        //     CURLOPT_SSL_VERIFYHOST => 0,
-        //     CURLOPT_SSL_VERIFYPEER => 0,
-        //     CURLOPT_HTTPHEADER => [], // <-- TAMBAHAN KUNCI PEMECAM MASALAH
-        // ];
-        // // --------------------------------------------------------------
-
-        // 5. Sesuaikan Parameter Midtrans (Tagih HANYA nominal DP)
         $midtransParams = [
             'transaction_details' => [
                 'order_id' => $booking->booking_code,
-                'gross_amount' => $dpAmount, // Yang ditagihkan adalah nominal DP
+                'gross_amount' => $dpAmount,
             ],
             'customer_details' => [
-                'first_name' => $user->name,
-                'email' => $user->email,
+                'first_name' => $customerName,
+                'email' => $customerEmail,
+                'phone' => $customerPhone,
             ],
             'item_details' => [
                 [
                     'id' => 'DP-' . $package->id,
-                    'price' => (int) $dpAmount, // Harga item disamakan dengan nominal DP
+                    'price' => (int) $dpAmount,
                     'quantity' => 1,
-                    'name' => 'DP Booking - ' . $package->name, // Nama item diubah agar user paham ini hanya DP
+                    'name' => 'DP Booking - ' . $package->name,
                 ]
             ],
         ];
@@ -181,7 +188,7 @@ class BookingController extends Controller
         try {
             $snapToken = Snap::getSnapToken($midtransParams);
             $booking->update(['snap_token' => $snapToken]);
-            return redirect()->route('booking.payment', $booking->id);
+            return redirect()->route('booking.payment', $booking->access_token);
         } catch (\Exception $e) {
             $booking->delete();
             return back()->with('error', 'Gagal payment gateway: ' . $e->getMessage());
@@ -359,8 +366,105 @@ class BookingController extends Controller
 
     public function payment(Booking $booking)
     {
-        if ($booking->user_id !== Auth::id()) abort(403);
-        if ($booking->status === 'paid') return redirect()->route('dashboard')->with('success', 'Lunas!');
+        if ($booking->status === 'paid') {
+            return redirect()->route('booking.status', $booking->access_token);
+        }
+
+        $booking->load('package');
         return view('front.payment', compact('booking'));
+    }
+
+    public function status(Booking $booking)
+    {
+        $booking->load('package');
+        return view('front.status', compact('booking'));
+    }
+
+    public function lookup()
+    {
+        return view('front.lookup');
+    }
+
+    public function lookupSearch(Request $request)
+    {
+        $request->validate([
+            'booking_code' => 'required|string|max:30',
+            'contact' => 'required|string|max:150',
+        ], [
+            'booking_code.required' => 'Kode booking wajib diisi.',
+            'contact.required' => 'Nomor WhatsApp atau Email wajib diisi.',
+        ]);
+
+        $code = strtoupper(trim($request->booking_code));
+        $contact = trim($request->contact);
+        $contactLower = strtolower($contact);
+        $contactDigits = preg_replace('/\D/', '', $contact);
+
+        $booking = Booking::with('user')
+            ->where('booking_code', $code)
+            ->first();
+
+        if (!$booking) {
+            return back()->withInput()->with('error', 'Booking tidak ditemukan. Periksa kembali Kode Booking Anda.');
+        }
+
+        // Verifikasi 2-faktor: cocokkan No. HP/WA atau Email
+        $bookingEmail = strtolower((string) ($booking->display_email ?? ''));
+        $bookingPhoneDigits = preg_replace('/\D/', '', (string) ($booking->display_phone ?? ''));
+
+        $emailMatch = $bookingEmail !== '' && $bookingEmail === $contactLower;
+        $phoneMatch = $contactDigits !== '' && $bookingPhoneDigits !== '' && $bookingPhoneDigits === $contactDigits;
+
+        if (!$emailMatch && !$phoneMatch) {
+            return back()->withInput()->with('error', 'No. WhatsApp atau Email tidak cocok dengan Kode Booking tersebut.');
+        }
+
+        if (!$booking->access_token) {
+            $booking->update(['access_token' => Str::random(40)]);
+        }
+
+        return redirect()->route('booking.status', $booking->access_token);
+    }
+
+    public function recentBookings(Request $request)
+    {
+        $items = $request->input('items', []);
+        if (!is_array($items) || empty($items)) {
+            return response()->json([]);
+        }
+
+        $items = array_slice($items, 0, 10);
+        $results = [];
+
+        foreach ($items as $item) {
+            $code = $item['code'] ?? null;
+            $token = $item['token'] ?? null;
+            if (!$code || !$token) {
+                continue;
+            }
+
+            $booking = Booking::with('package')
+                ->where('booking_code', $code)
+                ->where('access_token', $token)
+                ->first();
+
+            if ($booking) {
+                $isExpired = $booking->status === 'unpaid' && now()->diffInMinutes($booking->created_at) > 15;
+                $results[] = [
+                    'booking_code' => $booking->booking_code,
+                    'access_token' => $booking->access_token,
+                    'package_name' => $booking->package->name ?? 'Paket Foto',
+                    'date_wib' => $booking->start_time->timezone('Asia/Jakarta')->locale('id')->isoFormat('dddd, D MMM Y'),
+                    'time_wib' => $booking->start_time_wib . ' - ' . $booking->end_time_wib . ' WIB',
+                    'status' => $isExpired ? 'expired' : $booking->status,
+                    'remaining_balance' => $booking->remaining_balance,
+                    'dp_amount' => $booking->dp_amount,
+                    'payment_url' => route('booking.payment', $booking->access_token),
+                    'status_url' => route('booking.status', $booking->access_token),
+                ];
+            }
+        }
+
+        return response()->json($results);
     }
 }

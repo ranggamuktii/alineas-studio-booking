@@ -12,7 +12,7 @@ use App\Http\Controllers\Admin\ScheduleController;
 
 /*
 |--------------------------------------------------------------------------
-| ROUTE PUBLIC (Bisa diakses tanpa login)
+| ROUTE PUBLIC (Tanpa Login — Cepat, Mudah & Aman)
 |--------------------------------------------------------------------------
 */
 Route::get('/', [LandingController::class, 'index'])->name('home');
@@ -20,56 +20,46 @@ Route::get('/pricelist', [LandingController::class, 'pricelist'])->name('priceli
 Route::get('/package/{package:slug}', [LandingController::class, 'show'])->name('package.show');
 Route::get('/gallery', [LandingController::class, 'gallery'])->name('gallery');
 
+// Booking Flow (Guest-first, tanpa login)
+Route::get('/booking/{package:slug}', [BookingController::class, 'show'])->name('front.booking');
+Route::post('/booking/store', [BookingController::class, 'store'])
+    ->middleware('throttle:10,1')
+    ->name('booking.store');
+Route::get('/booking/payment/{booking:access_token}', [BookingController::class, 'payment'])->name('booking.payment');
+Route::get('/booking/status/{booking:access_token}', [BookingController::class, 'status'])->name('booking.status');
+
+// Cek Booking (Tanpa Login — via LocalStorage atau Kode Booking + No. HP/Email)
+Route::get('/cek-booking', [BookingController::class, 'lookup'])->name('booking.lookup');
+Route::post('/cek-booking', [BookingController::class, 'lookupSearch'])
+    ->middleware('throttle:15,1')
+    ->name('booking.lookup.search');
+Route::post('/api/recent-bookings', [BookingController::class, 'recentBookings'])
+    ->middleware('throttle:20,1')
+    ->name('api.recent_bookings');
+
+// API Cek Slot & Real-time Locking (Ajax & Reverb)
+Route::get('/api/check-slots/{package}', [BookingController::class, 'checkSlots'])->name('api.check_slots');
+Route::get('/api/check-calendar/{package}', [BookingController::class, 'checkCalendar'])->name('api.check_calendar');
+Route::post('/api/lock-slot', [BookingController::class, 'lockSlot'])
+    ->middleware('throttle:30,1')
+    ->name('api.lock_slot');
+Route::get('/api/get-active-locks/{package}', [BookingController::class, 'getActiveLocks'])->name('api.get_active_locks');
+Route::post('/api/unlock-all', [BookingController::class, 'unlockAll'])->name('api.unlock_all');
+
 /*
 |--------------------------------------------------------------------------
-| ROUTE AUTH (Harus Login: Customer & Admin)
+| ROUTE ADMIN (Login Khusus Admin)
 |--------------------------------------------------------------------------
 */
-Route::middleware(['auth', 'verified'])->group(function () {
-    
-    // Dashboard Router (Mengarahkan Admin ke dashboard admin, User ke history)
+Route::middleware(['auth'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
-    // Halaman Riwayat Booking Customer
-    Route::get('/riwayat-booking', [DashboardController::class, 'history'])->name('booking.history');
-    
-    // Profile User
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
-    /*
-    |--------------------------------------------------------------------------
-    | ROUTE BOOKING FLOW (Customer)
-    |--------------------------------------------------------------------------
-    */
-    // Halaman Form Booking (Kalender)
-    // Nama route disesuaikan dengan view package-detail ('front.booking')
-    Route::get('/booking/{package:slug}', [BookingController::class, 'show'])->name('front.booking'); 
-    
-    // Simpan Booking
-    Route::post('/booking/store', [BookingController::class, 'store'])->name('booking.store');
-    
-    // Halaman Pembayaran
-    Route::get('/booking/payment/{booking}', [BookingController::class, 'payment'])->name('booking.payment');
-    
-    // API Cek Slot (Ajax)
-    Route::get('/api/check-slots/{package}', [BookingController::class, 'checkSlots'])->name('api.check_slots');
-    Route::get('/api/check-calendar/{package}', [BookingController::class, 'checkCalendar'])->name('api.check_calendar');
-
-    // API UNTUK REAL-TIME LOCKING (Reverb)
-    Route::post('/api/lock-slot', [BookingController::class, 'lockSlot'])->name('api.lock_slot');
-    Route::get('/api/get-active-locks/{package}', [BookingController::class, 'getActiveLocks'])->name('api.get_active_locks');
-    Route::post('/api/unlock-all', [BookingController::class, 'unlockAll'])->name('api.unlock_all');
-
-    /*
-    |--------------------------------------------------------------------------
-    | ROUTE ADMIN (Hanya Role Admin)
-    |--------------------------------------------------------------------------
-    */
     Route::middleware(['admin'])->prefix('admin')->name('admin.')->group(function () {
-
-        // Dashboard Admin 
+        // Dashboard Admin
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
         // CRUD: Packages & Galleries
@@ -80,7 +70,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/schedules', [ScheduleController::class, 'index'])->name('schedules.index');
         Route::post('/schedules', [ScheduleController::class, 'store'])->name('schedules.store');
         Route::delete('/schedules/{id}', [ScheduleController::class, 'destroy'])->name('schedules.destroy');
-        
+
         // Transaksi
         Route::get('/transactions', [TransactionController::class, 'index'])->name('transactions.index');
         Route::post('/transactions/{booking}/approve', [TransactionController::class, 'approve'])->name('transactions.approve');
@@ -92,7 +82,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/reschedule-slots/{booking}', [TransactionController::class, 'getRescheduleSlots'])->name('admin.reschedule.slots');
         Route::post('/bookings/{booking}/reschedule', [TransactionController::class, 'reschedule'])->name('bookings.reschedule');
     });
-
 });
 
 require __DIR__.'/auth.php';

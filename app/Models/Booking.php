@@ -12,6 +12,8 @@ class Booking extends Model
 
     protected $guarded = ['id'];
 
+    protected $hidden = ['access_token'];
+
     protected $casts = [
         'start_time' => 'datetime',
         'end_time' => 'datetime',
@@ -53,5 +55,20 @@ class Booking extends Model
         return \Carbon\Carbon::parse($this->start_time)
                 ->setTimezone('Asia/Jakarta')
                 ->format('d M Y');
+    }
+
+    public function getDisplayNameAttribute(): string
+    {
+        return $this->customer_name ?: ($this->user->name ?? 'Guest');
+    }
+
+    public function getDisplayEmailAttribute(): ?string
+    {
+        return $this->customer_email ?: ($this->user->email ?? null);
+    }
+
+    public function getDisplayPhoneAttribute(): string
+    {
+        return $this->customer_phone ?: ($this->user->phone ?? '-');
     }
 }

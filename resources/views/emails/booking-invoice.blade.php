@@ -9,7 +9,7 @@
 <body>
     <h2>Invoice Booking Alineas Studio</h2>
 
-    <p>Halo, {{ $booking->user->name }}</p>
+    <p>Halo, {{ $booking->display_name }}</p>
 
     <p>Terima kasih telah melakukan booking.</p>
 

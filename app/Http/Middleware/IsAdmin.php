@@ -11,8 +11,8 @@ class IsAdmin
 {
     public function handle(Request $request, Closure $next): Response
     {
-        // Jika user bukan admin, tolak akses (Error 403)
-        if (Auth::check() && Auth::user()->role !== 'admin') {
+        // Jika user belum login atau bukan admin, tolak akses (Error 403)
+        if (!Auth::check() || Auth::user()->role !== 'admin') {
             abort(403, 'Anda tidak memiliki akses ke halaman ini.');
         }
 

@@ -121,13 +121,6 @@
                 </div>
             </form>
 
-            <p class="mt-8 text-center text-sm text-gray-600">
-                Belum mempunyai akun?
-                <a href="{{ route('register') }}" class="font-bold text-gray-900 hover:text-red-700">
-                    Daftar
-                </a>
-            </p>
-
             <div class="mt-6 text-center">
                 <a href="{{ route('home') }}"
                     class="text-xs text-gray-500 hover:text-red-700 transition flex items-center justify-center gap-2">

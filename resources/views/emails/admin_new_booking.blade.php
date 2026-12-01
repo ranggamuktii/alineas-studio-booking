@@ -27,11 +27,11 @@
                 </p>
                 <p style="margin: 8px 0;">
                     <strong style="color: #111827; display: inline-block; width: 130px;">Nama Klien</strong> :
-                    {{ $booking->user->name }}
+                    {{ $booking->display_name }}
                 </p>
                 <p style="margin: 8px 0;">
                     <strong style="color: #111827; display: inline-block; width: 130px;">No. HP/WA</strong> :
-                    {{ $booking->user->phone ?? '-' }}
+                    {{ $booking->display_phone }}
                 </p>
                 <p style="margin: 8px 0;">
                     <strong style="color: #111827; display: inline-block; width: 130px;">Paket</strong> :

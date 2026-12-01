@@ -22,9 +22,10 @@ class TransactionController extends Controller
             $search = $request->search;
             
             $query->where(function($q) use ($search) {
-                // Cari berdasarkan Kode Booking (kasus tidak sensitif huruf besar/kecil)
+                // Cari berdasarkan Kode Booking, Nama/HP Tamu, atau Nama User
                 $q->where('booking_code', 'like', '%' . $search . '%')
-                  // ATAU cari berdasarkan nama User yang berelasi
+                  ->orWhere('customer_name', 'like', '%' . $search . '%')
+                  ->orWhere('customer_phone', 'like', '%' . $search . '%')
                   ->orWhereHas('user', function($userQuery) use ($search) {
                       $userQuery->where('name', 'like', '%' . $search . '%');
                   });

@@ -63,7 +63,7 @@
                         .listen('NewBookingCreated', (e) => {
                             Swal.fire({
                                 title: 'Pesanan Baru!',
-                                text: `${e.booking.user ? e.booking.user.name : 'Customer'} baru saja booking paket ${e.booking.package ? e.booking.package.name : 'Foto'}!`,
+                                text: `${e.booking.customer_name || (e.booking.user ? e.booking.user.name : 'Customer')} baru saja booking paket ${e.booking.package ? e.booking.package.name : 'Foto'}!`,
                                 icon: 'success',
                                 toast: true,
                                 position: 'top-end',

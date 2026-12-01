@@ -87,10 +87,10 @@ class MidtransCallbackController extends Controller
             // EMAIL INVOICE CUSTOMER
             // =========================
             try {
-
-                Mail::to($booking->user->email)
-                    ->send(new BookingInvoiceMail($booking));
-
+                if ($booking->display_email) {
+                    Mail::to($booking->display_email)
+                        ->send(new BookingInvoiceMail($booking));
+                }
             } catch (\Exception $e) {
 
                 \Illuminate\Support\Facades\Log::error(
