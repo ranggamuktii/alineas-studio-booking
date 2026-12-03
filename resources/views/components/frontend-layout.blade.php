@@ -21,8 +21,6 @@
     <div class="min-h-screen bg-white">
         {{ $slot }}
     </div>
-
-    @include('layouts.footer')
 </body>
 
 </html>

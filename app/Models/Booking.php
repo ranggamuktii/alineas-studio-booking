@@ -71,4 +71,46 @@ class Booking extends Model
     {
         return $this->customer_phone ?: ($this->user->phone ?? '-');
     }
+
+    /**
+     * Format pesan WhatsApp konfirmasi booking.
+     * Silakan ubah teks/format di bawah ini sesuai kebutuhan Anda.
+     */
+    public function getWhatsappMessageAttribute(): string
+    {
+        $tanggal = \Carbon\Carbon::parse($this->start_time)
+            ->setTimezone('Asia/Jakarta')
+            ->locale('id')
+            ->isoFormat('dddd, D MMMM Y');
+
+        $jam = $this->start_time_wib . ' - ' . $this->end_time_wib . ' WIB';
+        $paket = $this->package->name ?? '-';
+        $total = 'Rp ' . number_format($this->total_price, 0, ',', '.');
+        $dp = 'Rp ' . number_format($this->dp_amount, 0, ',', '.');
+
+        return implode("\n", [
+            "Halo Admin Alineas Studio, saya sudah melakukan booking dan ingin konfirmasi:",
+            "",
+            "*Kode Booking:* {$this->booking_code}",
+            "*Nama:* {$this->display_name}",
+            "*No. WA:* {$this->display_phone}",
+            "*Paket:* {$paket} ({$this->total_pax} Orang)",
+            "*Tanggal:* {$tanggal}",
+            "*Jam:* {$jam}",
+            "*Total Harga:* {$total}",
+            "*DP:* {$dp}",
+            "",
+            "Mohon info pembayaran DP-nya ya kak. Terima kasih!",
+        ]);
+    }
+
+    /**
+     * URL WhatsApp (wa.me) siap klik untuk konfirmasi booking.
+     * Ganti nomor WA default di bawah jika perlu (format 628xxx tanpa tanda +).
+     */
+    public function getWhatsappConfirmUrlAttribute(): string
+    {
+        $waNumber = env('STUDIO_WHATSAPP_NUMBER', '6285213385280');
+        return 'https://wa.me/' . $waNumber . '?text=' . rawurlencode($this->whatsapp_message);
+    }
 }

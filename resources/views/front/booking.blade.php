@@ -323,7 +323,7 @@
                                                     'opacity-50 cursor-not-allowed bg-gray-200 text-gray-400' :
                                                     'bg-red-600 hover:bg-red-700 text-white shadow-sm'"
                                                 class="w-full py-4 rounded-xl font-bold text-base lg:text-lg transition-all duration-300 flex justify-center items-center">
-                                                <span>Lanjut Pembayaran</span>
+                                                <span>Booking Sekarang</span>
                                             </button>
                                         </form>
 

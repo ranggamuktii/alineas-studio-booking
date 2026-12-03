@@ -159,40 +159,8 @@ class BookingController extends Controller
             ->whereIn('time', $timesToDelete)
             ->delete();
 
-        // Setup Midtrans
-        Config::$serverKey = config('services.midtrans.server_key') ?? env('MIDTRANS_SERVER_KEY');
-        Config::$isProduction = config('services.midtrans.is_production') ?? env('MIDTRANS_IS_PRODUCTION', false);
-        Config::$isSanitized = true;
-        Config::$is3ds = true;
-
-        $midtransParams = [
-            'transaction_details' => [
-                'order_id' => $booking->booking_code,
-                'gross_amount' => $dpAmount,
-            ],
-            'customer_details' => [
-                'first_name' => $customerName,
-                'email' => $customerEmail,
-                'phone' => $customerPhone,
-            ],
-            'item_details' => [
-                [
-                    'id' => 'DP-' . $package->id,
-                    'price' => (int) $dpAmount,
-                    'quantity' => 1,
-                    'name' => 'DP Booking - ' . $package->name,
-                ]
-            ],
-        ];
-
-        try {
-            $snapToken = Snap::getSnapToken($midtransParams);
-            $booking->update(['snap_token' => $snapToken]);
-            return redirect()->route('booking.payment', $booking->access_token);
-        } catch (\Exception $e) {
-            $booking->delete();
-            return back()->with('error', 'Gagal payment gateway: ' . $e->getMessage());
-        }
+        // Langsung arahkan ke halaman status & konfirmasi WhatsApp (tanpa payment gateway)
+        return redirect()->route('booking.status', $booking->access_token);
     }
 
     public function lockSlot(Request $request)
@@ -366,12 +334,7 @@ class BookingController extends Controller
 
     public function payment(Booking $booking)
     {
-        if ($booking->status === 'paid') {
-            return redirect()->route('booking.status', $booking->access_token);
-        }
-
-        $booking->load('package');
-        return view('front.payment', compact('booking'));
+        return redirect()->route('booking.status', $booking->access_token);
     }
 
     public function status(Booking $booking)

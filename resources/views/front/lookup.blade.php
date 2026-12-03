@@ -75,9 +75,9 @@
                                 <p class="text-xs text-gray-500" x-text="item.date_wib + ' • ' + item.time_wib"></p>
                             </div>
                             <div class="flex items-center gap-2">
-                                <a x-show="item.status === 'unpaid'" :href="item.payment_url"
-                                    class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-lg transition">
-                                    Bayar
+                                <a x-show="item.status === 'unpaid'" :href="item.status_url"
+                                    class="px-4 py-2 bg-green-600 hover:bg-green-700 text-white text-xs font-bold rounded-lg transition">
+                                    Konfirmasi WA
                                 </a>
                                 <a :href="item.status_url"
                                     class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-bold rounded-lg transition">
