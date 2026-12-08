@@ -55,19 +55,27 @@
             </div>
         </div>
 
-        @if ($galleries->isEmpty())
+        @if ($galleries->isEmpty() && $portfolioPackages->isEmpty())
             <div class="text-center py-20 bg-gray-50 rounded-3xl border border-dashed border-gray-300">
                 <p class="text-gray-400">Belum ada foto yang diupload.</p>
             </div>
         @else
             <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
+                @foreach ($portfolioPackages as $package)
+                    <button type="button" class="aspect-[4/5] w-full overflow-hidden rounded-2xl bg-gray-100"
+                        x-show="activeTab === 'all' || activeTab === '{{ $package->id }}'"
+                        @click="openLightbox(@js($package->portfolio_image_url), @js($package->name))">
+                        <img src="{{ $package->portfolio_image_url }}" alt="Hasil sesi {{ $package->name }} di Alineas Studio"
+                            loading="lazy" class="h-full w-full object-cover">
+                    </button>
+                @endforeach
                 @foreach ($galleries as $gallery)
                     <div x-show="activeTab === 'all' || activeTab === '{{ $gallery->package_id }}'"
                         x-transition:enter="transition ease-out duration-300"
                         x-transition:enter-start="opacity-0 transform scale-95"
                         x-transition:enter-end="opacity-100 transform scale-100"
                         class="relative group break-inside-avoid cursor-pointer" {{-- PERBAIKAN 1: Path gambar untuk modal Lightbox --}}
-                        @click="openLightbox('{{ Storage::disk('s3')->url($gallery->image_path) }}')">
+                        @click="openLightbox(@js(Storage::disk('s3')->url($gallery->image_path)), @js($gallery->package?->name ?? 'Foto studio'))">
 
                         <div class="aspect-[4/5] w-full overflow-hidden rounded-2xl bg-gray-200 relative">
                             {{-- PERBAIKAN 2: Path gambar untuk tampilan grid thumbnail --}}
@@ -109,7 +117,7 @@
 
                 <div class="relative max-w-5xl w-full max-h-screen flex flex-col items-center"
                     @click.outside="closeLightbox()">
-                    <img :src="imgUrl" class="max-w-full max-h-[85vh] rounded-lg shadow-2xl object-contain">
+                    <img :src="imgUrl" :alt="imgCat" class="max-w-full max-h-[85vh] rounded-lg shadow-2xl object-contain">
                 </div>
 
             </div>

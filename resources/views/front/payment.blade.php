@@ -1,4 +1,5 @@
 <x-frontend-layout>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     @php
         $isProd = config('services.midtrans.is_production') ?? env('MIDTRANS_IS_PRODUCTION', false);
         $snapUrl = $isProd ? 'https://app.midtrans.com/snap/snap.js' : 'https://app.sandbox.midtrans.com/snap/snap.js';

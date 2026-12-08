@@ -1,3 +1,20 @@
+## Deploy Alineas Studio Booking ke Vercel
+
+1. Impor repositori GitHub ini ke Vercel. Pilih root repositori dan branch produksi `main`. Vercel mendeteksi `Dockerfile.vercel` sebagai Container Runtime. Image berisi PHP 8.4, Apache, dependensi Composer produksi, serta hasil build Vite. [Dokumentasi Vercel](https://vercel.com/docs/functions/runtimes/container)
+2. Isi Environment Variables untuk lingkungan yang akan dipakai. Gunakan database dan kunci aplikasi tersendiri untuk Preview dan Production.
+
+   | Variabel | Nilai |
+   | --- | --- |
+   | `APP_KEY` | Kunci stabil per lingkungan. Buat sekali dengan `php artisan key:generate --show` dan simpan nilainya di Vercel. |
+   | `APP_URL` | URL HTTPS aplikasi booking di lingkungan tersebut. |
+   | `DB_CONNECTION` | `pgsql` (default image) atau `mysql`. |
+   | `DB_URL` | URL koneksi database persisten dari penyedia, beserta opsi TLS yang diberikan. Database menyimpan booking, sesi, dan cache. |
+   | `STUDIO_WHATSAPP_NUMBER` | Nomor admin dengan kode negara, misalnya `6285213385280`. |
+   | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION`, `AWS_BUCKET` | Untuk unggahan foto dari panel admin. Atur `AWS_ENDPOINT` dan `AWS_URL` jika menggunakan penyimpanan kompatibel S3 dengan endpoint khusus. |
+
+3. Jalankan migrasi dari mesin rilis yang terhubung ke database tujuan. Dengan PHP 8.4 dan Composer, instal dependensi melalui `composer install --no-dev`, lalu jalankan `php artisan migrate --force` dengan environment tujuan. Migrasi cukup dijalankan sekali per rilis yang mengubah skema. Isi paket aktif beserta harga resmi melalui panel admin.
+4. Jalankan Deploy di Vercel. Periksa `/up` untuk kesehatan aplikasi, `/booking` untuk katalog dan koneksi database, lalu buka satu paket untuk memastikan kalender dan aset Vite dimuat. Gunakan URL HTTPS yang berakhir dengan `/booking` untuk menu portofolio dan tautan WhatsApp.
+
 <p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
 
 <p align="center">

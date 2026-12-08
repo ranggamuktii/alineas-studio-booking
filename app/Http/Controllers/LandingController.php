@@ -9,18 +9,14 @@ class LandingController extends Controller
 {
     public function index()
     {
-        // Ambil 4 paket pertama untuk ditampilkan di halaman depan
-        $packages = Package::where('is_active', true)->with(['galleries' => function($query) {
-            $query->latest();
-        }])->take(4)->get();
+        $packages = Package::where('is_active', true)->orderBy('price')->get();
 
         return view('welcome', compact('packages'));
     }
 
     public function pricelist()
     {
-        // Ambil SEMUA paket yang aktif, urutkan dari yang terbaru
-        $packages = Package::where('is_active', true)->latest()->get();
+        $packages = Package::where('is_active', true)->orderBy('price')->get();
         
         return view('pricelist', compact('packages'));
     }
@@ -34,13 +30,12 @@ class LandingController extends Controller
 
     public function gallery()
     {
-        // 1. Ambil semua paket yang MEMILIKI galeri saja (agar tab filter tidak kosong)
-        $packages = Package::has('galleries')->get();
-
-        // 2. Ambil semua foto galeri urut terbaru (Eager load paketnya biar ringan)
+        $packages = Package::withCount('galleries')->get()->filter(
+            fn (Package $package) => $package->galleries_count || ($package->is_active && $package->portfolio_image_url)
+        );
+        $portfolioPackages = $packages->where('galleries_count', 0);
         $galleries = Gallery::with('package')->latest()->get();
 
-
-        return view('gallery', compact('packages', 'galleries'));
+        return view('gallery', compact('packages', 'galleries', 'portfolioPackages'));
     }
 }

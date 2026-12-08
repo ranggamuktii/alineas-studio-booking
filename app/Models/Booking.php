@@ -89,12 +89,16 @@ class Booking extends Model
         $dp = 'Rp ' . number_format($this->dp_amount, 0, ',', '.');
 
         return implode("\n", [
-            "Halo Admin Alineas Studio, saya sudah melakukan booking dan ingin konfirmasi:",
+            "Halo Admin Alineas Studio, saya ingin mengonfirmasi booking sesi foto.",
             "",
-            "*Kode Booking:* {$this->booking_code}",
+            "*DATA PEMESAN*",
             "*Nama:* {$this->display_name}",
-            "*No. WA:* {$this->display_phone}",
-            "*Paket:* {$paket} ({$this->total_pax} Orang)",
+            "*Nomor Telepon/WhatsApp:* {$this->display_phone}",
+            "",
+            "*DETAIL BOOKING*",
+            "*Kode Booking:* {$this->booking_code}",
+            "*Paket:* {$paket}",
+            "*Jumlah orang:* {$this->total_pax}",
             "*Tanggal:* {$tanggal}",
             "*Jam:* {$jam}",
             "*Total Harga:* {$total}",
@@ -110,7 +114,7 @@ class Booking extends Model
      */
     public function getWhatsappConfirmUrlAttribute(): string
     {
-        $waNumber = env('STUDIO_WHATSAPP_NUMBER', '6285213385280');
+        $waNumber = config('services.studio.whatsapp');
         return 'https://wa.me/' . $waNumber . '?text=' . rawurlencode($this->whatsapp_message);
     }
 }

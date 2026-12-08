@@ -21,6 +21,7 @@ Route::get('/package/{package:slug}', [LandingController::class, 'show'])->name(
 Route::get('/gallery', [LandingController::class, 'gallery'])->name('gallery');
 
 // Booking Flow (Guest-first, tanpa login)
+Route::get('/booking', [LandingController::class, 'index'])->name('booking.start');
 Route::get('/booking/{package:slug}', [BookingController::class, 'show'])->name('front.booking');
 Route::post('/booking/store', [BookingController::class, 'store'])
     ->middleware('throttle:10,1')

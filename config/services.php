@@ -2,6 +2,10 @@
 
 return [
 
+    'studio' => [
+        'whatsapp' => env('STUDIO_WHATSAPP_NUMBER', '6285213385280'),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Third Party Services

@@ -28,6 +28,7 @@ class BookingController extends Controller
 
     public function show(Package $package)
     {
+        abort_unless($package->is_active, 404);
         return view('front.booking', compact('package'));
     }
 
@@ -66,25 +67,27 @@ class BookingController extends Controller
         }
 
         $request->validate([
-            'package_id' => 'required|exists:packages,id',
-            'date' => 'required|date|after_or_equal:today',
+            'package_id' => 'required|exists:packages,id,is_active,1',
+            'date' => 'required|date_format:Y-m-d|after_or_equal:' . now('Asia/Jakarta')->toDateString(),
             'time' => 'required|date_format:H:i',
-            'total_pax' => 'required|integer|min:1|max:50',
+            'total_pax' => 'required|integer|between:1,50',
             'customer_name' => 'required|string|min:2|max:100',
-            'customer_phone' => ['required', 'string', 'min:8', 'max:25', 'regex:/^[0-9+\-\s()]+$/'],
-            'customer_email' => 'required|email|max:150',
+            'customer_phone' => ['required', 'string', 'max:25', 'regex:/^\+?(?:[ ()\-]*[0-9]){8,15}$/D'],
+            'customer_email' => 'nullable|email|max:150',
+            'session_id' => 'nullable|string|max:100',
         ], [
             'customer_name.required' => 'Nama lengkap wajib diisi.',
             'customer_phone.required' => 'Nomor WhatsApp wajib diisi.',
             'customer_phone.regex' => 'Format nomor WhatsApp tidak valid.',
-            'customer_email.required' => 'Email wajib diisi untuk pengiriman invoice.',
             'customer_email.email' => 'Format email tidak valid.',
+            'date.after_or_equal' => 'Pilih tanggal hari ini atau setelahnya.',
+            'total_pax.between' => 'Jumlah peserta harus antara 1 dan 50 orang.',
         ]);
 
         $package = Package::findOrFail($request->package_id);
         $customerName = trim($request->customer_name);
         $customerPhone = preg_replace('/\s+/', '', trim($request->customer_phone));
-        $customerEmail = strtolower(trim($request->customer_email));
+        $customerEmail = $request->filled('customer_email') ? strtolower(trim($request->customer_email)) : null;
 
         // LOGIKA PERHITUNGAN HARGA DINAMIS
         $extraPax = max(0, $request->total_pax - $package->max_pax);
@@ -106,8 +109,18 @@ class BookingController extends Controller
         $startUtc = $startTime->copy()->setTimezone('UTC');
         $endUtc = $endTime->copy()->setTimezone('UTC');
 
+        $slots = $this->bookingService->getAvailableSlots($request->date, $package->id, $package->duration_minutes);
+        if (!collect($slots)->contains(fn ($slot) => $slot['time'] === $request->time && $slot['is_available'])) {
+            return back()->withInput()->with('error', 'Jam yang dipilih sudah tidak tersedia. Silakan pilih jadwal lain.');
+        }
+
+        $times = $this->timeBlocks($request->time, $package->duration_minutes);
         // Atomic check & create untuk mencegah race-condition double booking
-        $booking = DB::transaction(function () use ($startUtc, $endUtc, $package, $request, $customerName, $customerEmail, $customerPhone, $totalPrice, $dpAmount, $remainingBalance) {
+        $booking = DB::transaction(function () use ($times, $startUtc, $endUtc, $package, $request, $customerName, $customerEmail, $customerPhone, $totalPrice, $dpAmount, $remainingBalance) {
+            $locks = BookingLock::where('date', $request->date)->whereIn('time', $times)->lockForUpdate()->get();
+            if ($locks->contains(fn ($lock) => $lock->expires_at->isFuture() && $lock->session_id !== $request->session_id)) {
+                return null;
+            }
             $conflict = Booking::where(function ($query) {
                     $query->where('status', 'paid')
                           ->orWhere(function ($q) {
@@ -124,6 +137,7 @@ class BookingController extends Controller
                 return null;
             }
 
+            BookingLock::whereKey($locks->modelKeys())->delete();
             return Booking::create([
                 'booking_code' => 'ALN-' . strtoupper(Str::random(6)),
                 'access_token' => Str::random(40),
@@ -143,21 +157,8 @@ class BookingController extends Controller
         });
 
         if (!$booking) {
-            return back()->with('error', 'Maaf, slot waktu ini SUDAH TERISI. Silakan pilih jam lain.');
+            return back()->withInput()->with('error', 'Jam ini baru diambil pemesan lain. Silakan pilih jam lain.');
         }
-
-        // Hapus Kuncian
-        $slotsNeeded = max(1, ceil($package->duration_minutes / 30));
-        $timesToDelete = [];
-        $timeCursor = \Carbon\Carbon::parse($request->time);
-
-        for ($i = 0; $i < $slotsNeeded; $i++) {
-            $timesToDelete[] = $timeCursor->copy()->addMinutes($i * 30)->format('H:i');
-        }
-
-        \App\Models\BookingLock::where('date', $request->date)
-            ->whereIn('time', $timesToDelete)
-            ->delete();
 
         // Langsung arahkan ke halaman status & konfirmasi WhatsApp (tanpa payment gateway)
         return redirect()->route('booking.status', $booking->access_token);
@@ -166,10 +167,10 @@ class BookingController extends Controller
     public function lockSlot(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'package_id' => 'required',
-            'date' => 'required',
-            'time' => 'required',
-            'session_id' => 'required'
+            'package_id' => 'required|exists:packages,id,is_active,1',
+            'date' => 'required|date_format:Y-m-d',
+            'time' => 'required|date_format:H:i',
+            'session_id' => 'required|string|max:100'
         ]);
 
         if ($validator->fails()) {
@@ -183,24 +184,17 @@ class BookingController extends Controller
         $userId = Auth::id();
 
         $package = Package::find($packageId);
-        $slotsNeeded = max(1, ceil($package->duration_minutes / 30));
-        $timesToLock = [];
-        $startTime = Carbon::createFromFormat('H:i', $time);
-
-        for ($i = 0; $i < $slotsNeeded; $i++) {
-            $timesToLock[] = $startTime->copy()->addMinutes($i * 30)->format('H:i');
-        }
+        $timesToLock = $this->timeBlocks($time, $package->duration_minutes);
 
         $broadcastData = DB::transaction(function() use ($userId, $sessionId, $package, $timesToLock, $date) {
             $unlockedSlots = [];
             $lockedSlots = [];
 
-            $existingLocks = BookingLock::where('date', $date)->whereIn('time', $timesToLock)->get();
+            $existingLocks = BookingLock::where('date', $date)->whereIn('time', $timesToLock)->lockForUpdate()->get();
             foreach ($existingLocks as $lock) {
-                $isOwnLock = ($userId && $lock->user_id == $userId) || ($lock->session_id == $sessionId);
+                $isOwnLock = $lock->session_id === $sessionId;
                 if (!$isOwnLock && $lock->expires_at > now()) {
-                    response()->json(['status' => 'failed', 'message' => 'Slot beririsan sudah diambil'], 409)->send();
-                    exit; 
+                    return null;
                 }
             }
 
@@ -224,10 +218,7 @@ class BookingController extends Controller
 
             $oldLocksQuery->delete();
 
-            BookingLock::where('session_id', $sessionId)
-                ->where('date', $date)
-                ->whereIn('time', $timesToLock)
-                ->delete();
+            BookingLock::whereKey($existingLocks->modelKeys())->delete();
 
             foreach ($timesToLock as $timeBlock) {
                 BookingLock::create([
@@ -251,6 +242,10 @@ class BookingController extends Controller
             return ['unlocked' => $unlockedSlots, 'locked' => $lockedSlots];
         });
 
+        if (!$broadcastData) {
+            return response()->json(['status' => 'failed', 'message' => 'Jam ini sudah dipilih pemesan lain.'], 409);
+        }
+
         foreach ($broadcastData['unlocked'] as $u) {
             broadcast(new \App\Events\SlotUnlocked($u['package_id'], $u['date'], $u['time'], $u['session_id']));
         }
@@ -260,6 +255,16 @@ class BookingController extends Controller
         }
 
         return response()->json(['status' => 'success']);
+    }
+
+    private function timeBlocks(string $time, int $duration): array
+    {
+        $start = Carbon::createFromFormat('H:i', $time);
+        $times = [];
+        for ($offset = 0; $offset < $duration; $offset += 30) {
+            $times[] = $start->copy()->addMinutes($offset)->format('H:i');
+        }
+        return $times;
     }
 
     public function unlockAll(Request $request)
@@ -412,7 +417,7 @@ class BookingController extends Controller
                 ->first();
 
             if ($booking) {
-                $isExpired = $booking->status === 'unpaid' && now()->diffInMinutes($booking->created_at) > 15;
+                $isExpired = $booking->status === 'unpaid' && $booking->created_at->lte(now()->subMinutes(15));
                 $results[] = [
                     'booking_code' => $booking->booking_code,
                     'access_token' => $booking->access_token,

@@ -3,7 +3,7 @@
         <div class="max-w-3xl mx-3 lg:mx-auto px-4 sm:px-6 lg:px-8">
 
             @php
-                $isExpired = $booking->status === 'unpaid' && now()->diffInMinutes($booking->created_at) > 15;
+                $isExpired = $booking->status === 'unpaid' && $booking->created_at->lte(now()->subMinutes(15));
             @endphp
 
             <div class="bg-white rounded-3xl shadow-lg border border-gray-100 overflow-hidden">
@@ -26,6 +26,26 @@
                 </div>
 
                 <div class="p-6 sm:p-8 space-y-5">
+                        @if ($booking->status === 'unpaid' && !$isExpired)
+                            <div class="space-y-3">
+                            <h1 class="text-2xl font-bold text-gray-900">Kirim detail booking ke admin</h1>
+                            <p class="text-sm text-gray-600">Jadwal ditahan sampai pukul {{ $booking->created_at->copy()->addMinutes(15)->timezone('Asia/Jakarta')->format('H:i') }} WIB. Buka WhatsApp, lalu tekan Kirim untuk mengonfirmasi dan meminta petunjuk pembayaran DP.</p>
+                            <a href="{{ $booking->whatsapp_confirm_url }}" target="_blank" rel="noopener noreferrer"
+                                class="w-full flex items-center justify-center gap-2 bg-green-600 hover:bg-green-700 text-white font-bold py-4 rounded-xl transition shadow-sm">
+                                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                                    <path d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.766.469 3.484 1.344 5l-1.406 5.156 5.281-1.375c1.469.797 3.109 1.219 4.75 1.219 5.516 0 9.969-4.453 9.969-9.969S17.547 2 12.031 2zm5.813 14.125c-.25.703-1.438 1.344-2 1.422-.516.078-1.172.109-1.891-.125-.438-.141-1-.328-1.719-.641-3.016-1.297-4.984-4.328-5.141-4.531-.141-.203-1.219-1.625-1.219-3.109 0-1.484.781-2.219 1.063-2.516.281-.297.609-.375.813-.375.203 0 .406.016.578.016.188 0 .438-.078.688.516.25.609.859 2.094.938 2.25.078.156.125.344.016.547-.109.203-.156.344-.313.516-.156.188-.328.406-.469.547-.156.156-.328.328-.141.641.188.313.844 1.391 1.813 2.25 1.25 1.109 2.297 1.453 2.609 1.609.313.156.5.125.688-.078.188-.219.797-.922 1.016-1.234.219-.313.422-.266.719-.156.297.109 1.875.891 2.188 1.047.313.156.516.234.594.359.078.125.078.734-.172 1.438z"/>
+                                </svg>
+                                <span>Kirim ke WhatsApp admin</span>
+                            </a>
+
+                            <details class="text-sm">
+                                <summary class="cursor-pointer font-semibold text-gray-700">Lihat atau salin pesan booking</summary>
+                                <pre class="mt-3 whitespace-pre-wrap break-words rounded-xl bg-gray-50 p-4 font-sans text-sm">{{ $booking->whatsapp_message }}</pre>
+                                <button type="button" onclick="copyBookingFormat(this)" class="mt-2 underline">Salin pesan</button>
+                                <span role="status" class="ml-2 text-gray-600"></span>
+                            </details>
+                            </div>
+                        @endif
                     <div class="flex justify-between items-center border-b border-gray-100 pb-4">
                         <span class="text-gray-500 text-sm">Pemesan</span>
                         <div class="text-right">
@@ -80,20 +100,7 @@
                     @endif
 
                     <div class="pt-4 space-y-3">
-                        @if ($booking->status === 'unpaid' && !$isExpired)
-                            <a href="{{ $booking->whatsapp_confirm_url }}" target="_blank" rel="noopener noreferrer"
-                                class="w-full flex items-center justify-center gap-2 bg-green-600 hover:bg-green-700 text-white font-bold py-4 rounded-xl transition shadow-sm">
-                                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-                                    <path d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.766.469 3.484 1.344 5l-1.406 5.156 5.281-1.375c1.469.797 3.109 1.219 4.75 1.219 5.516 0 9.969-4.453 9.969-9.969S17.547 2 12.031 2zm5.813 14.125c-.25.703-1.438 1.344-2 1.422-.516.078-1.172.109-1.891-.125-.438-.141-1-.328-1.719-.641-3.016-1.297-4.984-4.328-5.141-4.531-.141-.203-1.219-1.625-1.219-3.109 0-1.484.781-2.219 1.063-2.516.281-.297.609-.375.813-.375.203 0 .406.016.578.016.188 0 .438-.078.688.516.25.609.859 2.094.938 2.25.078.156.125.344.016.547-.109.203-.156.344-.313.516-.156.188-.328.406-.469.547-.156.156-.328.328-.141.641.188.313.844 1.391 1.813 2.25 1.25 1.109 2.297 1.453 2.609 1.609.313.156.5.125.688-.078.188-.219.797-.922 1.016-1.234.219-.313.422-.266.719-.156.297.109 1.875.891 2.188 1.047.313.156.516.234.594.359.078.125.078.734-.172 1.438z"/>
-                                </svg>
-                                <span>Konfirmasi & Bayar via WhatsApp</span>
-                            </a>
 
-                            <button type="button" onclick="copyBookingFormat()"
-                                class="w-full text-center border border-gray-300 hover:bg-gray-50 text-gray-700 font-semibold py-3 rounded-xl transition text-sm">
-                                Salin Format Booking
-                            </button>
-                        @endif
 
                         <div class="flex flex-col sm:flex-row gap-3">
                             <a href="{{ route('pricelist') }}"
@@ -112,17 +119,14 @@
     </div>
 
     <script>
-        function copyBookingFormat() {
-            const text = @json($booking->whatsapp_message);
-            navigator.clipboard.writeText(text).then(() => {
-                Swal.fire({
-                    icon: 'success',
-                    title: 'Format Disalin!',
-                    text: 'Format booking berhasil disalin. Silakan tempel di WhatsApp Admin.',
-                    timer: 2000,
-                    showConfirmButton: false
-                });
-            });
+        async function copyBookingFormat(button) {
+            const status = button.nextElementSibling;
+            try {
+                await navigator.clipboard.writeText(@js($booking->whatsapp_message));
+                status.textContent = 'Pesan disalin.';
+            } catch {
+                status.textContent = 'Pilih teks pesan di atas lalu salin secara manual.';
+            }
         }
 
         (function() {
