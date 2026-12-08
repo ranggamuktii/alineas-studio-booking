@@ -7,7 +7,7 @@
                 <div class="studio-intro">
                     <p class="studio-kicker"><span aria-hidden="true"></span> Studio foto · Karawang</p>
                     <h1 id="hero-title">Booking sesi<br><em>foto kamu.</em></h1>
-                    <p class="studio-lead">Pilih paket, tentukan jadwal, lalu kirim detail booking ke WhatsApp admin. Tanpa perlu akun.</p>
+                    <p class="studio-lead">Pilih paket dan waktu yang diinginkan, lalu kirim detailnya ke WhatsApp admin untuk konfirmasi. Tanpa perlu akun.</p>
                     <div class="studio-actions">
                         <a href="#packages" class="studio-button">Pilih paket foto <span aria-hidden="true">↘</span></a>
                         <a href="https://alineasstudio.web.id" class="studio-textlink">Lihat portofolio <span aria-hidden="true">↗</span></a>

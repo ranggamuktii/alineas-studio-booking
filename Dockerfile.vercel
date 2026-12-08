@@ -36,8 +36,8 @@ RUN npm run build
 
 FROM php-base
 ENV APP_ENV=production APP_DEBUG=false LOG_CHANNEL=stderr \
-    DB_CONNECTION=pgsql SESSION_DRIVER=database SESSION_SECURE_COOKIE=true \
-    CACHE_STORE=database QUEUE_CONNECTION=sync PORT=80
+    SESSION_DRIVER=cookie SESSION_SECURE_COOKIE=true \
+    CACHE_STORE=array QUEUE_CONNECTION=sync PORT=80
 COPY --from=application /var/www/html/ ./
 COPY --from=frontend /build/public/build/ public/build/
 RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
