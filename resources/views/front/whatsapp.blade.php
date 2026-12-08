@@ -1,13 +1,15 @@
 ﻿<x-frontend-layout>
-    <x-slot name="title">Kirim Permintaan Booking | Alineas Studio</x-slot>
+    <x-slot name="title">Kirim Booking | Alineas Studio</x-slot>
     <main class="studio-page">
-        <div class="studio-wrap studio-book">
-            <div class="studio-panel max-w-2xl mx-auto">
-                <h1 class="studio-title">Kirim ke admin</h1>
-                <p class="studio-desc mt-3">Periksa pesan di bawah, lalu buka WhatsApp dan tekan Kirim. Admin akan mengonfirmasi jadwal serta harga.</p>
-                <pre class="whitespace-pre-wrap break-words rounded-lg bg-gray-50 p-5 mt-5 font-sans text-sm text-gray-800">{{ $message }}</pre>
-                <a href="{{ $whatsappUrl }}" target="_blank" rel="noopener noreferrer" class="studio-button mt-5">Buka WhatsApp admin ↗</a>
-                <p class="studio-desc mt-4"><a href="{{ route('booking.start') }}#packages" class="studio-textlink">Pilih paket lain</a></p>
+        <div class="studio-wrap studio-confirm">
+            <div class="studio-confirm-card">
+                <span class="studio-confirm-icon">✓</span>
+                <p class="studio-eyebrow">SATU LANGKAH LAGI</p>
+                <h1>Siap dikirim<br>ke admin<span>.</span></h1>
+                <p>Detail bookingmu sudah rapi. Buka WhatsApp lalu tekan Kirim agar admin bisa mengonfirmasi jadwal dan harga.</p>
+                <a href="{{ $whatsappUrl }}" class="studio-button studio-confirm-button">Buka WhatsApp admin <span aria-hidden="true">↗</span></a>
+                <details><summary>Lihat pesan yang akan dikirim</summary><pre>{{ $message }}</pre></details>
+                <a href="{{ route('booking.start') }}#packages" class="studio-back">← Pilih sesi lain</a>
             </div>
         </div>
     </main>
