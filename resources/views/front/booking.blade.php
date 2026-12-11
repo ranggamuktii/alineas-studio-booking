@@ -6,7 +6,7 @@
     @endphp
     <main class="studio-page">
         <div class="studio-wrap request-layout">
-            <a class="studio-back" href="{{ route('pricelist') }}">← Semua paket</a>
+            <a class="studio-back" href="{{ route('pricelist') }}"><x-arrow-icon name="arrow-left" /> Semua paket</a>
 
             <div class="booking-card">
                 <header class="request-header">

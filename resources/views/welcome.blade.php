@@ -7,7 +7,7 @@
                     <p class="location"><span aria-hidden="true">✳</span> Alineas Studio · Karawang</p>
                     <h1>Booking<br><em>foto studio.</em></h1>
                     <p>Pilih paket untuk momenmu, lalu cek jadwal bersama admin lewat WhatsApp.</p>
-                    <a class="catalog-primary" href="#packages">Lihat paket foto <span aria-hidden="true">↓</span></a>
+                    <a class="catalog-primary" href="#packages">Lihat paket foto <x-arrow-icon name="arrow-down" /></a>
                 </div>
                 <img class="catalog-hero-image" src="{{ asset('images/portfolio/family.webp') }}" alt="Potret keluarga di Alineas Studio Karawang" fetchpriority="high" width="1200" height="800">
             </section>

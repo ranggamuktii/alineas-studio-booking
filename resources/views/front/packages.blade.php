@@ -8,7 +8,7 @@
         @foreach ($packages as $package)
             <a class="package-card" href="{{ route('front.booking', $package['slug']) }}">
                 <img src="{{ asset('images/portfolio/'.$package['image']) }}" alt="" loading="lazy" width="400" height="320">
-                <div><h3>{{ $package['name'] }}</h3><p>{{ $package['description'] }}</p><span class="package-cta">Booking <span aria-hidden="true">↗</span></span></div>
+                <div><h3>{{ $package['name'] }}</h3><p>{{ $package['description'] }}</p><span class="package-cta">Booking <x-arrow-icon name="arrow-right" /></span></div>
             </a>
         @endforeach
     </div>

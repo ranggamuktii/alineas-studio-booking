@@ -13,8 +13,7 @@ export default {
         extend: {
             fontFamily: {
                 sans: [
-                    "Helvetica",
-                    "Arial",
+                    "Poppins",
                     "sans-serif",
                     ...defaultTheme.fontFamily.sans,
                 ],
