@@ -13,9 +13,4 @@ class LandingController extends Controller
     {
         return view('pricelist', ['packages' => config('booking_catalog')]);
     }
-
-    public function gallery()
-    {
-        return view('gallery', ['packages' => config('booking_catalog')]);
-    }
 }

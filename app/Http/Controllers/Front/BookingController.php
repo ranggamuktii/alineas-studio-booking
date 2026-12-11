@@ -81,7 +81,7 @@ class BookingController extends Controller
             'customer_phone.regex' => 'Format nomor WhatsApp tidak valid.',
             'customer_email.email' => 'Format email tidak valid.',
             'date.after_or_equal' => 'Pilih tanggal hari ini atau setelahnya.',
-            'total_pax.between' => 'Jumlah peserta harus antara 1 dan 50 orang.',
+            'total_pax.between' => 'Jumlah orang harus antara 1 dan 50 orang.',
         ]);
 
         $package = Package::findOrFail($request->package_id);
