@@ -27,7 +27,23 @@
                     @endif
 
                     <div class="form-stack">
-                        <label>Tanggal foto<input type="date" name="date" value="{{ old('date') }}" min="{{ now('Asia/Jakarta')->toDateString() }}" required></label>
+                        <div class="date-field">
+                            <p class="field-label" id="date-label">Tanggal foto</p>
+                            <button type="button" class="date-trigger" aria-haspopup="dialog" aria-expanded="false" aria-labelledby="date-label date-text">
+                                <span id="date-text" class="date-text">Pilih tanggal</span>
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
+                            </button>
+                            <input type="hidden" name="date" value="{{ old('date') }}" data-min="{{ now('Asia/Jakarta')->toDateString() }}">
+                            <div class="cal" role="dialog" aria-label="Pilih tanggal" hidden>
+                                <div class="cal-head">
+                                    <button type="button" class="cal-nav" data-month="-1" aria-label="Bulan sebelumnya"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+                                    <p class="cal-title" aria-live="polite"></p>
+                                    <button type="button" class="cal-nav" data-month="1" aria-label="Bulan berikutnya"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
+                                </div>
+                                <div class="cal-week"><span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span><span>Min</span></div>
+                                <div class="cal-grid"></div>
+                            </div>
+                        </div>
 
                         <div>
                             <p class="field-label">Jam <small>WIB</small></p>
